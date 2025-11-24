@@ -3,10 +3,11 @@ import { WINSTON_MODULE_PROVIDER } from "nest-winston";
 import { PrismaService } from "../common/prisma.service";
 import { ValidationService } from "../common/validation.service";
 import { Logger } from "winston";
-import { LoginUserRequest, RegisterUserRequest, UserResponse } from "../model/user.model";
+import { LoginUserRequest, RegisterUserRequest, UpdateUserRequest, UserResponse } from "../model/user.model";
 import { userValidation } from "./user.validation";
 import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
+import { User } from "@prisma/client";
 
 @Injectable({})
 export class UserService {
@@ -20,7 +21,7 @@ export class UserService {
     ) { }
 
     async registerUser(request: RegisterUserRequest): Promise<UserResponse> {
-        this.logger.info(`Registering new user: ${JSON.stringify(request)}`);
+        this.logger.debug(`Registering new user: ${JSON.stringify(request)}`);
         const registerRequest = this.validationService.validate(
             userValidation.REGISTER,
             request,
@@ -48,7 +49,7 @@ export class UserService {
     }
 
     async login(request: LoginUserRequest): Promise<UserResponse> {
-        this.logger.info(`UserService.login: (${JSON.stringify(request)})`);
+        this.logger.debug(`UserService.login: (${JSON.stringify(request)})`);
         const loginRequest: LoginUserRequest = this.validationService.validate(
             userValidation.LOGIN,
             request,
@@ -83,6 +84,60 @@ export class UserService {
             username: user.username,
             name: user.name,
             token: user.token,
+        };
+    }
+
+    async get(user: User): Promise<UserResponse> {
+        return {
+            username: user.username,
+            name: user.name,
+        };
+    }
+
+    async update(user: User, request: UpdateUserRequest): Promise<UserResponse> {
+        this.logger.debug(
+            `UserService.update: ( ${JSON.stringify(user)} , ${JSON.stringify(request)} )`,
+        );
+
+        const updateRequest: UpdateUserRequest = this.validationService.validate(
+            userValidation.UPDATE,
+            request,
+        ) as UpdateUserRequest;
+
+        if (updateRequest.name) {
+            user.name = updateRequest.name;
+        }
+
+        if (updateRequest.password) {
+            user.password = await bcrypt.hash(updateRequest.password, 10);
+        }
+
+        const result = await this.prismaService.user.update({
+            where: {
+                username: user.username,
+            },
+            data: user,
+        });
+
+        return {
+            name: result.name,
+            username: result.username,
+        };
+    }
+
+    async logout(user: User): Promise<UserResponse> {
+        const result = await this.prismaService.user.update({
+            where: {
+                username: user.username,
+            },
+            data: {
+                token: null,
+            },
+        });
+
+        return {
+            username: result.username,
+            name: result.name,
         };
     }
 } 
