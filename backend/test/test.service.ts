@@ -15,6 +15,14 @@ export class TestService {
         });
     }
 
+    async deleteContact() {
+        await this.prismaService.contact.deleteMany({
+            where: {
+                username: 'test',
+            },
+        });
+    }
+
     async getUser(): Promise<User | null> {
         return this.prismaService.user.findUnique({
             where: {
@@ -30,7 +38,27 @@ export class TestService {
                 name: 'test',
                 password: await bcrypt.hash('test1234', 10),
                 token: 'testtoken',
-            }
-        })
+            },
+        });
+    }
+
+    async getContact() {
+        return this.prismaService.contact.findFirst({
+            where: {
+                username: 'test',
+            },
+        });
+    }
+
+    async createContact() {
+        await this.prismaService.contact.create({
+            data: {
+                first_name: 'test',
+                last_name: 'test',
+                email: 'test@example.com',
+                phone: '0987654321',
+                username: 'test',
+            },
+        });
     }
 }

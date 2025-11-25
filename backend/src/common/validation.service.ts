@@ -7,7 +7,8 @@ export class ValidationService {
     validateRegisterUserRequest(request: RegisterUserRequest) {
         throw new Error("Method not implemented.");
     }
-    validate<T>(zodType: ZodType<T>, data:T): T {
-        return zodType.parse(data);
+    
+    validate<T>(schema: ZodType<T>, data: unknown): T {
+        return schema.parse(data);
     }
 }

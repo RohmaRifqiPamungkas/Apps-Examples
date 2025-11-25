@@ -1,0 +1,105 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { Logger } from 'winston';
+import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
+import { TestService } from './test.service';
+import { TestModule } from './test.module';
+
+describe('UserController', () => {
+  let app: INestApplication;
+  let logger: Logger;
+  let testService: TestService;
+
+  beforeEach(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule, TestModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    await app.init();
+
+    logger = app.get(WINSTON_MODULE_PROVIDER)
+    testService = app.get(TestService);
+  });
+
+  describe('POST /api/contacts', () => {
+
+    beforeEach(async () => {
+      await testService.deleteContact();
+      await testService.deleteUser();
+      await testService.createUser();
+    });
+
+    it('Should be rejected when body is invalid', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/contacts')
+        .set('Authorization', `testtoken`)
+        .send({
+          first_name: '',
+          last_name: '',
+          email: '',
+          phone: '',
+        });
+
+      logger.info(response.body);
+
+      expect(response.status).toBe(400);
+      expect(response.body.errors).toBeDefined();
+    });
+
+    it('Should be able to create contact', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/contacts')
+        .set('Authorization', `testtoken`)
+        .send({
+          first_name: 'test',
+          last_name: 'test',
+          email: 'test@example.com',
+          phone: '0987654321',
+        });
+
+      logger.info(response.body);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.first_name).toBe('test');
+    });
+  });
+
+  describe('GET /api/contacts/:contactId', () => {
+
+    beforeEach(async () => {
+      await testService.deleteContact();
+      await testService.deleteUser();
+      await testService.createUser();
+      await testService.createContact();
+    });
+
+    it('Should be rejected if contact is not found', async () => {
+      const contact = await testService.getContact();
+
+      const response = await request(app.getHttpServer())
+        .get(`/api/contacts/${contact.id + 1}`)
+        .set('Authorization', `testtoken`);
+
+      logger.info(response.body);
+
+      expect(response.status).toBe(404);
+      expect(response.body.errors).toBeDefined();
+    });
+
+    it('Should be able to get contact', async () => {
+      const contact = await testService.getContact();
+
+      const response = await request(app.getHttpServer())
+        .get(`/api/contacts/${contact.id}`)
+        .set('Authorization', `testtoken`);
+
+      logger.info(response.body);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.id).toBe(contact.id);
+    });
+  });
+});
