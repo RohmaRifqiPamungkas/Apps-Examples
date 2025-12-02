@@ -6,6 +6,7 @@ import { Logger } from 'winston';
 import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
 import { TestService } from './test.service';
 import { TestModule } from './test.module';
+import e from 'express';
 
 describe('UserController', () => {
   let app: INestApplication;
@@ -99,7 +100,11 @@ describe('UserController', () => {
       logger.info(response.body);
 
       expect(response.status).toBe(200);
-      expect(response.body.data.id).toBe(contact.id);
+      expect(response.body.data.id).toBeDefined();
+      expect(response.body.data.first_name).toBe('test');
+      expect(response.body.data.last_name).toBe('test');
+      expect(response.body.data.email).toBe('test@example.com');
+      expect(response.body.data.phone).toBe('0987654321');
     });
   });
 });
